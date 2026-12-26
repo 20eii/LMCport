@@ -19,8 +19,6 @@ class FilterModelTest {
         assertEquals(1f, CameraFilterConfig().contrast)
         assertEquals(1f, CameraFilterConfig().saturation)
     }
-}
-
 
     @Test fun importedRgbMatrixIsAppliedToFilterMatrix() {
         val matrix = cameraFilterMatrix(
@@ -38,3 +36,4 @@ class FilterModelTest {
         assertEquals(1f, matrix[6], 0.0001f)
         assertEquals(1f, matrix[12], 0.0001f)
     }
+}
