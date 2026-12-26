@@ -1,6 +1,7 @@
 package com.lmcport.app
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,7 @@ internal fun LmcStudioDashboard(
         ) {
             Text("LMC STUDIO", color = accent, style = MaterialTheme.typography.titleLarge)
             Text("Pilih preset lalu sesuaikan karakter gambar.", color = Color(0xFFB7C4D8))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 studioPreviewPresetConfigs.forEach { (name, preset) ->
                     FilterChip(
                         selected = config.preset == preset.preset && config.intensity == preset.intensity,
