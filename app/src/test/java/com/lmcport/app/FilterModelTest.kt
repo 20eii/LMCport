@@ -3,7 +3,10 @@ package com.lmcport.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class FilterModelTest {
     @Test fun originalConfigIsMarkedOriginal() {
         assertTrue(CameraFilterConfig().isOriginal)
