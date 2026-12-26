@@ -1,15 +1,36 @@
 # LMCport
 
-Standalone Android workspace for LMC XML import, parameter inspection, profile diagnostics, filter presets and preview rendering.
+Standalone Android workspace for LMC XML import and inspection, camera-profile diagnostics, photo filter previews, and filter presets.
 
-## Migration status
+## Current migration branch
 
-This branch establishes the independent Android app and extracts the LMC XML archive/parser, conservative parameter mapper, filter model, preview renderer and preset definitions from eMARK.
+This branch separates the experimental LMC tools from eMARK while keeping the original eMARK camera and watermark workflow out of this standalone app.
+
+### Available in this branch
+
+- LMC Studio dashboard with editable photo-filter controls and presets.
+- Photo selection, GPU-backed filter preview where supported, and a software fallback on older supported Android versions.
+- Save filtered photos as JPEG files in `Pictures/LMCport`; the source image is not overwritten.
+- Import LMC/SharedPreferences-style XML files.
+- Preserve the original XML and a typed JSON parameter snapshot in app-private storage.
+- Read-only parameter grouping, encoding diagnostics, and camera-profile inventory.
+- Conservative mapping: only explicitly verified keys affect the LMCport photo filter. Unknown or proprietary values remain archived for inspection.
+
+### Deliberately deferred
+
+- Video filter pipeline and video export.
+- Full camera hardware integration.
+- Applying proprietary LMC processing parameters that have not been independently validated.
+
+## Technical baseline
 
 - Application ID: `com.lmcport.app`
 - Minimum Android: API 29
 - Compile SDK: 35
 - Kotlin: 2.0.21
 - Android Gradle Plugin: 8.7.3
+- Java: 17
 
-The importer retains the original XML and a typed JSON snapshot. Unknown/proprietary parameters remain available for diagnostics and are not treated as executable camera controls. Camera hardware integration and the complete Studio dashboard are staged for subsequent migration and validation.
+## Safety notes
+
+Imported XML is treated as configuration data, not executable code. Profile-specific values are not silently copied from another camera profile. The XML source and JSON snapshot are stored in the app's private files directory; they are not automatically uploaded or shared.
