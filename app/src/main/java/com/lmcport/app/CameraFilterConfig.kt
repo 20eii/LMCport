@@ -84,6 +84,13 @@ fun cameraFilterMatrix(c: CameraFilterConfig): ColorMatrix {
     matrix.postConcat(ColorMatrix(floatArrayOf(
         rg,0f,0f,0f,0f, 0f,gg,0f,0f,0f, 0f,0f,bg,0f,0f, 0f,0f,0f,1f,0f
     )))
+    // Apply only the explicitly imported MAIN RGB matrix; defaults are identity.
+    matrix.postConcat(ColorMatrix(floatArrayOf(
+        c.colorRr.coerceIn(-4f, 4f), c.colorRg.coerceIn(-4f, 4f), c.colorRb.coerceIn(-4f, 4f), 0f, 0f,
+        c.colorGr.coerceIn(-4f, 4f), c.colorGg.coerceIn(-4f, 4f), c.colorGb.coerceIn(-4f, 4f), 0f, 0f,
+        c.colorBr.coerceIn(-4f, 4f), c.colorBg.coerceIn(-4f, 4f), c.colorBb.coerceIn(-4f, 4f), 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    )))
     return matrix
 }
 
