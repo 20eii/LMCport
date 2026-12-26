@@ -1,10 +1,13 @@
 package com.lmcport.app
 
 import android.content.Intent
+import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,6 +27,9 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,6 +119,47 @@ class MainActivity : ComponentActivity() {
                         contentDescription = "Pratinjau filter LMCport",
                         modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)
                     )
+                    OutlinedButton(onClick = {
+                        val snapshot = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        lifecycleScope.launch {
+                            val saved = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                                    val values = ContentValues().apply {
+                                        put(MediaStore.Images.Media.DISPLAY_NAME, "LMCport_$stamp.jpg")
+                                        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                                        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/LMCport")
+                                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                                    }
+                                    val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                                        ?: error("Tidak bisa membuat file foto")
+                                    try {
+                                        contentResolver.openOutputStream(uri)?.use { output ->
+                                            check(snapshot.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                                                "Gagal menyimpan hasil filter"
+                                            }
+                                        } ?: error("Tidak bisa membuka file foto")
+                                        val completed = ContentValues().apply {
+                                            put(MediaStore.Images.Media.IS_PENDING, 0)
+                                        }
+                                        contentResolver.update(uri, completed, null, null)
+                                        uri
+                                    } catch (error: Throwable) {
+                                        contentResolver.delete(uri, null, null)
+                                        throw error
+                                    }
+                                }
+                            }
+                            snapshot.recycle()
+                            saved.onSuccess {
+                                Toast.makeText(this@MainActivity, "Foto tersimpan di Pictures/LMCport", Toast.LENGTH_LONG).show()
+                            }.onFailure {
+                                Toast.makeText(this@MainActivity, it.message ?: "Gagal menyimpan foto", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }) {
+                        Text("SIMPAN HASIL FILTER")
+                    }
                 } ?: Text("Pilih foto untuk melihat hasil filter.", color = Color(0xFF8D9BB0))
                 Text("Import file XML", style = MaterialTheme.typography.titleMedium, color = Color.White)
                 Button(onClick = { picker.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) }) {
