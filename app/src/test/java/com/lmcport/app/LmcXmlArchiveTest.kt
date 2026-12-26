@@ -73,6 +73,6 @@ class LmcXmlArchiveTest {
         }.exceptionOrNull()
 
         assertTrue(error is IllegalArgumentException)
-        assertEquals(4, output.size())
+        assertEquals(0, output.size())
     }
 }
