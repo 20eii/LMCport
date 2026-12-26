@@ -1,6 +1,8 @@
 package com.lmcport.app
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,10 +11,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -36,6 +40,38 @@ class MainActivity : ComponentActivity() {
         var error by remember { mutableStateOf<String?>(null) }
         var selected by remember { mutableStateOf("ORIGINAL") }
         var config by remember { mutableStateOf(CameraFilterConfig()) }
+        var previewSource by remember { mutableStateOf<Bitmap?>(null) }
+        var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+        val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            if (uri != null) {
+                lifecycleScope.launch {
+                    val decoded = withContext(Dispatchers.IO) {
+                        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    }
+                    previewSource?.takeIf { it !== previewBitmap }?.recycle()
+                    previewSource = decoded
+                }
+            }
+        }
+        LaunchedEffect(previewSource, config) {
+            val source = previewSource ?: return@LaunchedEffect
+            val rendered = withContext(Dispatchers.Default) {
+                val maxDimension = 1280
+                val scale = minOf(1f, maxDimension.toFloat() / maxOf(source.width, source.height))
+                val width = (source.width * scale).toInt().coerceAtLeast(1)
+                val height = (source.height * scale).toInt().coerceAtLeast(1)
+                val scaled = if (width == source.width && height == source.height) source
+                    else Bitmap.createScaledBitmap(source, width, height, true)
+                try {
+                    GpuFilterRenderer.render(scaled, width, height, cameraFilterMatrix(config))
+                } finally {
+                    if (scaled !== source && !scaled.isRecycled) scaled.recycle()
+                }
+            }
+            val previous = previewBitmap
+            previewBitmap = rendered
+            if (previous != null && previous !== previewSource && !previous.isRecycled) previous.recycle()
+        }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri != null) {
                 runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -67,6 +103,17 @@ class MainActivity : ComponentActivity() {
             ) {
                 Text("LMCport", style = MaterialTheme.typography.headlineLarge, color = Color.White)
                 Text("LMC XML • FILTER ENGINE • PROFILE INSPECTOR", style = MaterialTheme.typography.labelMedium, color = Color(0xFF72D6FF))
+                Text("Preview foto", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                OutlinedButton(onClick = { imagePicker.launch("image/*") }) {
+                    Text("PILIH FOTO")
+                }
+                previewBitmap?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Pratinjau filter LMCport",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)
+                    )
+                } ?: Text("Pilih foto untuk melihat hasil filter.", color = Color(0xFF8D9BB0))
                 Text("Import file XML", style = MaterialTheme.typography.titleMedium, color = Color.White)
                 Button(onClick = { picker.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) }) {
                     Text("PILIH FILE XML")
