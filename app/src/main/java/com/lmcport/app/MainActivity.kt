@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         var config by remember { mutableStateOf(CameraFilterConfig()) }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri != null) {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 lifecycleScope.launch {
                     runCatching {
                         withContext(Dispatchers.IO) {
@@ -84,21 +84,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                Text("Filter preset", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                studioPreviewPresetConfigs.forEach { (name, preset) ->
-                    OutlinedButton(
-                        onClick = { selected = name; config = preset },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (selected == name) Color(0xFF72D6FF) else Color.White)
-                    ) { Text(name) }
-                }
-                Text("Konfigurasi aktif: ${config.preset}", color = Color.White)
-                Text("Intensity: ${"%.2f".format(config.intensity)}", color = Color(0xFFB7C4D8))
-                Slider(value = config.intensity, onValueChange = { config = config.copy(intensity = it) }, valueRange = 0f..1f)
-                Text("Contrast: ${"%.2f".format(config.contrast)}", color = Color(0xFFB7C4D8))
-                Slider(value = config.contrast, onValueChange = { config = config.copy(contrast = it) }, valueRange = .5f..1.8f)
-                Text("Saturation: ${"%.2f".format(config.saturation)}", color = Color(0xFFB7C4D8))
-                Slider(value = config.saturation, onValueChange = { config = config.copy(saturation = it) }, valueRange = 0f..2f)
+                LmcStudioDashboard(config = config, onChange = { config = it })
                 Text("Note: import menyimpan XML asli dan snapshot parameter tanpa menganggap seluruh parameter proprietary bisa diterapkan.", color = Color(0xFF8D9BB0), style = MaterialTheme.typography.bodySmall)
             }
         }
